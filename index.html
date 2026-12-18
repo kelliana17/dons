@@ -45,9 +45,10 @@ main{flex:1;width:100%;max-width:440px;display:flex;flex-direction:column;align-
 .links{display:flex;gap:10px;width:100%}
 .links a{flex:1}
 #gps{font-size:13px;color:var(--dim);margin:0}
+#swap{width:100%;min-height:52px}
 </style>
-<h1>To Don's</h1>
-<p class="sub">Don's Club Tavern · 723 E 6th Ave, Denver</p>
+<h1 id="title">To Don's</h1>
+<p class="sub" id="sub">Don's Club Tavern · 723 E 6th Ave, Denver</p>
 <main>
   <p id="status">Tap below to start the compass.</p>
   <button id="go">Point me to Don's</button>
@@ -72,6 +73,7 @@ main{flex:1;width:100%;max-width:440px;display:flex;flex-direction:column;align-
     <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 44s14-13.5 14-24a14 14 0 0 0-28 0c0 10.5 14 24 14 24z"/><circle cx="24" cy="20" r="5"/></svg>
     <div><p id="dist">—</p><p id="walk">to Don's</p></div>
   </div>
+  <button id="swap" class="hidden">Go to Kellan's bed</button>
   <div class="links">
     <a id="apple" href="https://maps.apple.com/?daddr=39.7258002,-104.9781849" target="_blank" rel="noopener">Apple Maps</a>
     <a id="gmaps" href="https://www.google.com/maps/dir/?api=1&destination=39.7258002,-104.9781849" target="_blank" rel="noopener">Google Maps</a>
@@ -81,7 +83,13 @@ main{flex:1;width:100%;max-width:440px;display:flex;flex-direction:column;align-
 
 <script>
 {
-const DONS = { lat: 39.7258002, lng: -104.9781849 };   // Don's Club Tavern, 723 E 6th Ave, Denver CO
+const PLACES = {
+  dons: { lat: 39.7258002, lng: -104.9781849, title: "To Don's", sub: "Don's Club Tavern · 723 E 6th Ave, Denver",
+          to: "to Don's", here: "You’re at Don’s", swap: "Go to Kellan's bed" },
+  bed:  { lat: 39.730689, lng: -104.9755729, title: "To Kellan's bed", sub: "901 N Ogden St, Denver",
+          to: "to bed", here: "You’re home. Go to bed.", swap: "Back to Don's" }
+};
+let DONS = PLACES.dons;   // the current destination
 const $ = id => document.getElementById(id);
 const rad = d => d*Math.PI/180, deg = r => r*180/Math.PI;
 
@@ -128,7 +136,7 @@ function render(){
   $('dial').classList.remove('idle');
   const m = haversine(state.me, DONS), mi = m/1609.344;
   $('dist').textContent = fmtDist(m);
-  $('walk').textContent = m < 25 ? 'You’re at Don’s' : mi <= 3 ? `to Don's · about ${Math.max(1, Math.round(m/80))} min walk` : "to Don's";
+  $('walk').textContent = m < 25 ? DONS.here : mi <= 3 ? `${DONS.to} · about ${Math.max(1, Math.round(m/80))} min walk` : DONS.to;
   $('gps').textContent = `GPS ±${Math.round(state.acc)} m`;
   hint();
 }
@@ -180,10 +188,22 @@ $('go').onclick = () => {
   if (state.started) return;
   state.started = true;
   $('go').classList.add('hidden');
+  $('swap').classList.remove('hidden');
   setStatus('Finding you…');
   enableCompass();      // must run inside the tap for iOS permission
   startWatch();
   requestAnimationFrame(frame);
+};
+// Switch destination; the needle swings smoothly to the new direction.
+$('swap').onclick = () => {
+  DONS = DONS === PLACES.dons ? PLACES.bed : PLACES.dons;
+  const ll = `${DONS.lat},${DONS.lng}`;
+  $('title').textContent = document.title = DONS.title;
+  $('sub').textContent = DONS.sub;
+  $('swap').textContent = DONS.swap;
+  $('apple').href = `https://maps.apple.com/?daddr=${ll}`;
+  $('gmaps').href = `https://www.google.com/maps/dir/?api=1&destination=${ll}`;
+  render();
 };
 }
 </script>
